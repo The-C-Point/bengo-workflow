@@ -442,7 +442,7 @@
     <div class="form-row"><div class="form-group"><label>Assistant Producer (optional)</label><select id="f-podAP"></select></div><div class="form-group"><label>Editor</label><select id="f-podEditor"></select></div></div>
     <div class="form-row"><div class="form-group"><label>Accounts</label><select id="f-podAccounts"></select></div></div>
     <div id="podCustomRoleFields"></div>
-    <div class="form-row"><div class="form-group" style="grid-column:1/-1"><label>Launch Frequency</label><select id="f-podFreq" style="max-width:220px"><option>Weekly</option><option>BiWeekly</option><option>Monthly</option></select></div></div>
+    <div class="form-row"><div class="form-group" style="grid-column:1/-1"><label>Launch Frequency</label><select id="f-podFreq" style="max-width:220px"><option>Weekly</option><option>BiWeekly</option><option>Monthly</option><option>One Off</option></select></div></div>
     <div class="form-row"><div class="form-group"><label>Season</label><input type="number" id="f-podSeason" value="1" min="1"></div><div class="form-group"><label>Number of Episodes <span style="font-size:11px;color:var(--text-muted);font-weight:400">(max 12)</span></label><input type="number" id="f-podEpCount" value="6" min="1" max="12"><p id="epCountNote" style="font-size:11px;color:var(--accent);margin-top:4px;line-height:1.4"></p></div></div>
     <div class="form-row"><div class="form-group" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;text-transform:none;font-size:13px;cursor:pointer;font-weight:400"><input type="checkbox" id="f-podOngoing" style="width:auto;accent-color:var(--accent)" onchange="toggleOngoingFields()"> This is an ongoing series (episodes auto-added as the podcast progresses)</label></div></div>
     <div class="form-row hidden" id="ongoingFields"><div class="form-group"><label>Starting episode number</label><input type="number" id="f-podStartEp" value="1" min="1" placeholder="e.g. 326"></div><div class="form-group" style="display:flex;align-items:flex-end;padding-bottom:6px"><p style="font-size:11px;color:var(--text-muted);line-height:1.5">The real episode number of the first episode being added. The next episode is created automatically when "Podcast Scheduled" is marked complete.</p></div></div>
@@ -838,7 +838,7 @@ let selectedEpTaskIds=new Set();
 function uid(){return Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);}
 function formatDate(d){if(!d)return'—';const dt=new Date(d);if(isNaN(dt))return'—';return dt.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
 function addDays(s,n){const d=new Date(s);d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
-function freqDays(f){return f==='Weekly'?7:f==='BiWeekly'?14:30;}
+function freqDays(f){return f==='Weekly'?7:f==='BiWeekly'?14:f==='One Off'?0:30;}
 function scls(s){return s==='In Progress'?'inprogress':s==='In Review'?'inreview':s==='Waiting / Blocked'?'waiting':s==='Complete'?'complete':'todo';}
 function pById(id){return db.people.find(p=>p.id===id);}
 function podById(id){return db.podcasts.find(p=>p.id===id);}
