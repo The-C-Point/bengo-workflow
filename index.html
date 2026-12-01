@@ -446,16 +446,16 @@
     <div class="form-row"><div class="form-group"><label>Season</label><input type="number" id="f-podSeason" value="1" min="1"></div><div class="form-group"><label>Number of Episodes <span style="font-size:11px;color:var(--text-muted);font-weight:400">(max 12)</span></label><input type="number" id="f-podEpCount" value="6" min="1" max="12"><p id="epCountNote" style="font-size:11px;color:var(--accent);margin-top:4px;line-height:1.4"></p></div></div>
     <div class="form-row"><div class="form-group" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;text-transform:none;font-size:13px;cursor:pointer;font-weight:400"><input type="checkbox" id="f-podOngoing" style="width:auto;accent-color:var(--accent)" onchange="toggleOngoingFields()"> This is an ongoing series (episodes auto-added as the podcast progresses)</label></div></div>
     <div class="form-row hidden" id="ongoingFields"><div class="form-group"><label>Starting episode number</label><input type="number" id="f-podStartEp" value="1" min="1" placeholder="e.g. 326"></div><div class="form-group" style="display:flex;align-items:flex-end;padding-bottom:6px"><p style="font-size:11px;color:var(--text-muted);line-height:1.5">The real episode number of the first episode being added. The next episode is created automatically when "Podcast Scheduled" is marked complete.</p></div></div>
-    <div class="form-row"><div class="form-group"><label>Episode 1 Launch Date</label><input type="date" id="f-podLaunchDate"></div><div class="form-group" style="display:flex;align-items:flex-end"><p style="font-size:11px;color:var(--text-muted);line-height:1.5">All episodes and tasks auto-generated from this date.</p></div></div>
+    <div class="form-row"><div class="form-group"><label>Episode 1 Launch Date <span style="font-weight:400;font-size:11px">(optional)</span></label><input type="date" id="f-podLaunchDate"></div><div class="form-group" style="display:flex;align-items:flex-end"><p style="font-size:11px;color:var(--text-muted);line-height:1.5">If set, all episodes and tasks are auto-generated from this date. Leave blank to add episodes manually.</p></div></div>
     <div class="form-group"><label>Google Drive Production Folder (optional)</label><input type="url" id="f-podGdrive" placeholder="https://drive.google.com/…"></div>
     <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn" id="savePodcastBtn" onclick="savePodcast()">Create Podcast + Episodes</button></div>
   </div>
 
   <div class="modal hidden" id="modalEpisode">
-    <div class="modal-title">New Episode</div>
-    <div class="form-row"><div class="form-group"><label>Episode Number</label><input type="number" id="f-epNum" value="1" min="1"></div><div class="form-group"><label>Launch Date</label><input type="date" id="f-epDate"></div></div>
-    <div class="form-group"><label>Episode Title (optional)</label><input type="text" id="f-epTitle" placeholder="Defaults to S01E01 etc."></div>
-    <p style="font-size:12px;color:var(--text-muted);margin-top:8px">Tasks auto-generated and assigned from podcast team.</p>
+    <div class="modal-title" id="episodeModalTitle">New Episode</div>
+    <div class="form-row"><div class="form-group"><label>Season</label><input type="number" id="f-epSeason" value="1" min="1"></div><div class="form-group"><label>Episode Number</label><input type="number" id="f-epNum" value="1" min="1"></div></div>
+    <div class="form-row"><div class="form-group"><label>Launch Date</label><input type="date" id="f-epDate"></div><div class="form-group"><label>Episode Title (optional)</label><input type="text" id="f-epTitle" placeholder="e.g. The Big Interview"></div></div>
+    <p id="episodeModalNote" style="font-size:12px;color:var(--text-muted);margin-top:8px">Tasks auto-generated and assigned from podcast team.</p>
     <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn" id="saveEpisodeBtn" onclick="saveEpisode()">Create Episode + Tasks</button></div>
   </div>
 
@@ -1161,7 +1161,7 @@ function renderEpisodes(){
   if(!eps.length){tbody.innerHTML=`<tr><td colspan="6"><div class="empty"><div class="empty-icon">📺</div><div class="empty-title">No episodes yet</div><div class="empty-sub">Create an episode — tasks will generate automatically.</div></div></td></tr>`;return;}
   tbody.innerHTML=eps.map(ep=>{
     const prog=epProg(ep.id),status=epStatus(ep.id),od=ep.launch_date&&new Date(ep.launch_date)<new Date()&&status!=='Complete';
-    return`<tr><td onclick="navigate('episode-tasks','${ep.id}')" style="cursor:pointer"><span class="ep-num">${ep.default_title||'E'+ep.number}</span></td><td><input value="${ep.title||''}" placeholder="${ep.default_title||'E'+ep.number}" onclick="event.stopPropagation()" onblur="saveEpTitle('${ep.id}',this.value)" onkeydown="if(event.key==='Enter')this.blur()" style="background:none;border:none;color:${ep.title?'var(--text)':'var(--text-muted)'};font-size:13px;font-family:'Varela Round',sans-serif;width:100%;outline:none;padding:2px 4px;border-radius:4px" onfocus="this.style.background='var(--surface2)';this.style.color='var(--text)'"></td><td class="${od?'date-overdue':''}" onclick="navigate('episode-tasks','${ep.id}')" style="cursor:pointer">${formatDate(ep.launch_date)}</td><td onclick="navigate('episode-tasks','${ep.id}')" style="cursor:pointer"><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill" style="width:${prog}%"></div></div><span style="font-size:11px;color:var(--text-muted)">${prog}%</span></div></td><td onclick="navigate('episode-tasks','${ep.id}')" style="cursor:pointer"><span class="status-pill ${scls(status)}">${status}</span></td><td><div style="display:flex;gap:6px"><div class="icon-btn" onclick="openRescheduleModal('${ep.id}')" title="Reschedule">📅</div><div class="icon-btn danger" onclick="deleteEpisode('${ep.id}')">🗑</div></div></td></tr>`;
+    return`<tr><td onclick="navigate('episode-tasks','${ep.id}')" style="cursor:pointer"><span class="ep-num">${ep.default_title||'E'+ep.number}</span></td><td><input value="${ep.title||''}" placeholder="${ep.default_title||'E'+ep.number}" onclick="event.stopPropagation()" onblur="saveEpTitle('${ep.id}',this.value)" onkeydown="if(event.key==='Enter')this.blur()" style="background:none;border:none;color:${ep.title?'var(--text)':'var(--text-muted)'};font-size:13px;font-family:'Varela Round',sans-serif;width:100%;outline:none;padding:2px 4px;border-radius:4px" onfocus="this.style.background='var(--surface2)';this.style.color='var(--text)'"></td><td class="${od?'date-overdue':''}" onclick="navigate('episode-tasks','${ep.id}')" style="cursor:pointer">${formatDate(ep.launch_date)}</td><td onclick="navigate('episode-tasks','${ep.id}')" style="cursor:pointer"><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill" style="width:${prog}%"></div></div><span style="font-size:11px;color:var(--text-muted)">${prog}%</span></div></td><td onclick="navigate('episode-tasks','${ep.id}')" style="cursor:pointer"><span class="status-pill ${scls(status)}">${status}</span></td><td><div style="display:flex;gap:6px"><div class="icon-btn" onclick="openEditEpisodeModal('${ep.id}')" title="Edit episode">✏️</div><div class="icon-btn" onclick="openRescheduleModal('${ep.id}')" title="Reschedule">📅</div><div class="icon-btn danger" onclick="deleteEpisode('${ep.id}')">🗑</div></div></td></tr>`;
   }).join('');
 }
 
@@ -1190,8 +1190,24 @@ function renderEpisodeTasks(){
   const selAllCb=document.getElementById('selectAllEpTasks');if(selAllCb)selAllCb.checked=false;
   document.getElementById('episodeTasksBody').innerHTML=tasks.map(t=>{
     const person=t.assigned_to?pById(t.assigned_to):null,od=t.due_date&&new Date(t.due_date)<today&&t.status!=='Complete';
-    return`<tr><td onclick="event.stopPropagation()"><input type="checkbox" class="ep-task-cb" data-id="${t.id}" onchange="onEpTaskCheckbox()" style="accent-color:var(--accent)"></td><td>${t.name}</td><td><span class="tag">${t.role}</span></td><td>${person?`<span class="assignee-chip"><span class="avatar">${ini(person.name)}</span>${person.name}</span>`:'<span style="color:var(--text-muted)">—</span>'}</td><td class="${od?'date-overdue':''}">${formatDate(t.due_date)}</td><td><button class="status-pill ${scls(t.status)}" onclick="cycleTask('${t.id}')">${t.status}</button></td><td><div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;color:var(--text-muted);flex:1">${t.notes||''}</span><div class="icon-btn" onclick="openEditTaskModal('${t.id}')">✏️</div></div></td></tr>`;
+    return`<tr><td onclick="event.stopPropagation()"><input type="checkbox" class="ep-task-cb" data-id="${t.id}" onchange="onEpTaskCheckbox()" style="accent-color:var(--accent)"></td><td>${t.name}</td><td><span class="tag">${t.role}</span></td><td>${person?`<span class="assignee-chip"><span class="avatar">${ini(person.name)}</span>${person.name}</span>`:'<span style="color:var(--text-muted)">—</span>'}</td><td class="${od?'date-overdue':''}">${formatDate(t.due_date)}</td><td><button class="status-pill ${scls(t.status)}" onclick="cycleTask('${t.id}')">${t.status}</button></td><td><div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;color:var(--text-muted);flex:1">${t.notes||''}</span><div class="icon-btn" onclick="moveTask('${t.id}','up')" title="Move up" style="font-size:11px">▲</div><div class="icon-btn" onclick="moveTask('${t.id}','down')" title="Move down" style="font-size:11px">▼</div><div class="icon-btn" onclick="openEditTaskModal('${t.id}')">✏️</div></div></td></tr>`;
   }).join('');
+}
+
+async function moveTask(id,dir){
+  const tasks=epTasks(currentEpisodeId);
+  const idx=tasks.findIndex(t=>t.id===id);
+  if(dir==='up'&&idx===0)return;
+  if(dir==='down'&&idx===tasks.length-1)return;
+  const other=tasks[dir==='up'?idx-1:idx+1],t=tasks[idx];
+  const tmpOrder=t.task_order;
+  setSync('syncing');
+  try{
+    await api.patch('tasks',t.id,{task_order:other.task_order});
+    await api.patch('tasks',other.id,{task_order:tmpOrder});
+    t.task_order=other.task_order;other.task_order=tmpOrder;
+    setSync('live');renderEpisodeTasks();
+  }catch(e){setSync('error');notify('Could not reorder task',true);}
 }
 
 async function cycleTask(id){
@@ -2231,6 +2247,7 @@ function closeModal(){document.getElementById('modalOverlay').classList.add('hid
 function closeModalOnOverlay(e){if(e.target.id==='modalOverlay')closeModal();}
 
 let editingPodcastId = null;
+let editingEpisodeId = null;
 
 function toggleOngoingFields(){
   const checked=document.getElementById('f-podOngoing').checked;
@@ -2417,7 +2434,6 @@ async function savePodcast(){
   }
 
   const ld=document.getElementById('f-podLaunchDate').value;
-  if(!ld){alert('Episode 1 launch date required');return;}
   const btn=document.getElementById('savePodcastBtn');btn.disabled=true;btn.textContent='Creating…';setSync('syncing');
   try{
     const gdriveUrl=document.getElementById('f-podGdrive').value.trim()||null;
@@ -2426,45 +2442,84 @@ async function savePodcast(){
     const epCount=Math.min(parseInt(document.getElementById('f-podEpCount').value)||6,12);
     const pod={id:uid(),name,type:document.getElementById('f-podType').value,company:document.getElementById('f-podCompany').value.trim(),contact:document.getElementById('f-podContact').value.trim(),ep:document.getElementById('f-podEP').value||null,producer:document.getElementById('f-podProducer').value||null,ap:document.getElementById('f-podAP').value||null,editor:document.getElementById('f-podEditor').value||null,accounts:document.getElementById('f-podAccounts').value||null,season:document.getElementById('f-podSeason').value,episode_count:epCount,frequency:document.getElementById('f-podFreq').value,google_folder_url:gdriveUrl,custom_role_assignments:getCustomRoleAssignments(),is_ongoing:isOngoing,start_episode_number:startEpNum,next_episode_number:isOngoing?startEpNum+epCount:null};
     await api.post('podcasts',pod);db.podcasts.push(pod);
-    const tmpls=getTemplatesForType(pod.type),interval=freqDays(pod.frequency),sn=String(pod.season).padStart(2,'0');
-    const rm=buildRoleMap(pod);
-    for(let i=0;i<epCount;i++){
-      const epNum=startEpNum+i;
-      const epLaunch=addDays(ld,i*interval);
-      const ep={id:uid(),podcast_id:pod.id,number:epNum,title:'',default_title:`S${sn}E${epNum}`,launch_date:epLaunch,status:'To Do'};
-      await api.post('episodes',ep);db.episodes.push(ep);
-      // Series tasks on episode 1 only (applies to all types)
-      const activeTmpls=i>0?tmpls.filter(t=>!t.series):tmpls;
-      for(const tmpl of activeTmpls){
-        const launchRef=tmpl.series?ld:epLaunch;
-        const task={id:uid(),episode_id:ep.id,name:tmpl.name,role:tmpl.role,assigned_to:rm[tmpl.role]||null,status:'To Do',due_date:tmpl.days>0?addDays(launchRef,-tmpl.days):launchRef,start_date:null,task_order:tmpl.order,notes:''};
-        await api.post('tasks',task);db.tasks.push(task);
+    if(ld){
+      const tmpls=getTemplatesForType(pod.type),interval=freqDays(pod.frequency),sn=String(pod.season).padStart(2,'0');
+      const rm=buildRoleMap(pod);
+      for(let i=0;i<epCount;i++){
+        const epNum=startEpNum+i;
+        const epLaunch=addDays(ld,i*interval);
+        const ep={id:uid(),podcast_id:pod.id,number:epNum,title:'',default_title:`S${sn}E${epNum}`,launch_date:epLaunch,status:'To Do'};
+        await api.post('episodes',ep);db.episodes.push(ep);
+        // Series tasks on episode 1 only (applies to all types)
+        const activeTmpls=i>0?tmpls.filter(t=>!t.series):tmpls;
+        for(const tmpl of activeTmpls){
+          const launchRef=tmpl.series?ld:epLaunch;
+          const task={id:uid(),episode_id:ep.id,name:tmpl.name,role:tmpl.role,assigned_to:rm[tmpl.role]||null,status:'To Do',due_date:tmpl.days>0?addDays(launchRef,-tmpl.days):launchRef,start_date:null,task_order:tmpl.order,notes:''};
+          await api.post('tasks',task);db.tasks.push(task);
+        }
       }
     }
     // Auto-create Google Drive todo (pre-completed if URL already provided)
     const driveTodo={id:uid(),name:'Set up Google Drive production folder',status:gdriveUrl?'Complete':'To Do',podcast_id:pod.id,episode_id:null,assigned_to:pod.producer||pod.ep||null,due_date:null,notes:gdriveUrl||''};
     await api.post('todos',driveTodo);db.todos.push(driveTodo);
-    setSync('live');closeModal();currentPodcastId=pod.id;navigate('episodes',pod.id);notify(`${pod.name} created with ${pod.episode_count} episodes!`);
+    setSync('live');closeModal();currentPodcastId=pod.id;navigate('episodes',pod.id);
+    notify(ld?`${pod.name} created with ${pod.episode_count} episodes!`:`${pod.name} created — add episodes via + New Episode.`);
   }catch(e){setSync('error');notify('Error: '+e.message,true);}
   finally{btn.disabled=false;btn.textContent='Create Podcast + Episodes';}
 }
 
 function openNewEpisodeModal(){
-  const ex=db.episodes.filter(e=>e.podcast_id===currentPodcastId);
-  document.getElementById('f-epNum').value=ex.length+1;document.getElementById('f-epDate').value='';document.getElementById('f-epTitle').value='';
+  editingEpisodeId=null;
+  const pod=podById(currentPodcastId),ex=db.episodes.filter(e=>e.podcast_id===currentPodcastId);
+  document.getElementById('episodeModalTitle').textContent='New Episode';
+  document.getElementById('f-epSeason').value=pod?pod.season:1;
+  document.getElementById('f-epNum').value=ex.length+1;
+  document.getElementById('f-epDate').value='';document.getElementById('f-epTitle').value='';
+  document.getElementById('episodeModalNote').style.display='';
+  document.getElementById('saveEpisodeBtn').textContent='Create Episode + Tasks';
+  openModal('modalEpisode');
+}
+
+function openEditEpisodeModal(id){
+  editingEpisodeId=id;
+  const ep=epById(id);if(!ep)return;
+  const m=(ep.default_title||'').match(/^S(\d+)E(\d+)$/);
+  document.getElementById('episodeModalTitle').textContent='Edit Episode';
+  document.getElementById('f-epSeason').value=m?parseInt(m[1]):(podById(ep.podcast_id)?.season||1);
+  document.getElementById('f-epNum').value=ep.number;
+  document.getElementById('f-epDate').value=ep.launch_date||'';
+  document.getElementById('f-epTitle').value=ep.title||'';
+  document.getElementById('episodeModalNote').style.display='none';
+  document.getElementById('saveEpisodeBtn').textContent='Save Changes';
   openModal('modalEpisode');
 }
 
 async function saveEpisode(){
-  const dv=document.getElementById('f-epDate').value;if(!dv){alert('Launch date required');return;}
   const pod=podById(currentPodcastId);if(!pod)return;
-  const btn=document.getElementById('saveEpisodeBtn');btn.disabled=true;btn.textContent='Creating…';setSync('syncing');
+  const num=parseInt(document.getElementById('f-epNum').value)||1;
+  const sn=String(parseInt(document.getElementById('f-epSeason').value)||1).padStart(2,'0');
+  const en=String(num).padStart(2,'0');
+  const dv=document.getElementById('f-epDate').value;
+  const title=document.getElementById('f-epTitle').value.trim();
+  const defaultTitle=`S${sn}E${en}`;
+  const btn=document.getElementById('saveEpisodeBtn');btn.disabled=true;setSync('syncing');
+  if(editingEpisodeId){
+    btn.textContent='Saving…';
+    try{
+      const ep=epById(editingEpisodeId);
+      const data={number:num,default_title:defaultTitle,title,launch_date:dv||null};
+      await api.patch('episodes',editingEpisodeId,data);Object.assign(ep,data);
+      setSync('live');closeModal();renderEpisodes();notify('Episode updated!');
+    }catch(e){setSync('error');notify('Error: '+e.message,true);}
+    finally{btn.disabled=false;btn.textContent='Save Changes';}
+    return;
+  }
+  if(!dv){alert('Launch date required');btn.disabled=false;return;}
+  btn.textContent='Creating…';
   try{
-    const num=parseInt(document.getElementById('f-epNum').value)||1,sn=String(pod.season).padStart(2,'0'),en=String(num).padStart(2,'0');
-    const ep={id:uid(),podcast_id:currentPodcastId,number:num,title:document.getElementById('f-epTitle').value.trim(),default_title:`S${sn}E${en}`,launch_date:dv,status:'To Do'};
+    const ep={id:uid(),podcast_id:currentPodcastId,number:num,title,default_title:defaultTitle,launch_date:dv,status:'To Do'};
     await api.post('episodes',ep);db.episodes.push(ep);
     const tmpls=getTemplatesForType(pod.type);
-    // Full Production: individually-added episodes only get per-episode tasks (series tasks live on ep1)
     const activeTmpls=pod.type==='Full Production'?tmpls.filter(t=>!t.series):tmpls;
     const rm=buildRoleMap(pod);
     for(const tmpl of activeTmpls){
